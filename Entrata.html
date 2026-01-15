@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Entrata</title>
+    <link rel="stylesheet" href="stile_entrate_uscite.css">
+</head>
+<body>
+
+<img src="logoCLM-vect.png" alt="CLM Cooperativa Lavoratori Metalmeccanici" class="logo">
+
+<h3></h3>
+
+<label for="nome">Nome:</label><br>
+<input id="nome" placeholder="Nome"><br><br>
+
+<label for="cognome">Cognome:</label><br>
+<input id="cognome" placeholder="Cognome"><br><br>
+
+<label for="azienda">Azienda:</label><br>
+<input id="azienda" placeholder="Azienda"><br><br>
+
+<label for="referente">Referente CLM:</label><br>
+<select id="referente">
+    <option value="">-- Seleziona un referente --</option>
+    <option value="andrea.roncolato@clm.coop">ANDREA RONCOLATO(UFFICIO TECNICO )</option>
+    <option value="andrea.satto@clm.coop">ANDREA SATTO(UFFICIO FINANZA )</option>
+    <option value="andrea.vesentini@clm.coop">ANDREA VESENTINI(REPARTO LOGISTICA E SPEDIZIONI )</option>
+    <option value="chiara.ciman@clm.coop">CHIARA CIMAN(UFFICIO AMMINISTRAZIONE )</option>
+    <option value="davide.billo@clm.coop">DAVIDE BILLO(UFFICIO PERSONALE )</option>
+    <option value="eder.marchetto@clm.coop">EDER MARCHETTO(RICEVIMENTO MERCI )</option>
+    <option value="enrico.filipozzi@clm.coop">ENRICO FILIPOZZI(UFFICIO TECNICO )</option>
+    <option value="enrico.patuzzi@clm.coop">ENRICO PATUZZI(UFFICIO RICERCA E SVILUPPO)</option>
+	<option value="enrico.patuzzi@clm.coop">FEDERICO CORRADINI(PIANIFICAZIONE TAGLIO LASER )</option>
+	 <option value="chiara.ciman@clm.coop">GIANLUCA TURRI(UFFICIO COMMERCIALE  )</option>
+    <option value="luca.checcozzo@clm.coop">LUCA CHECCOZZO(GESTIONE ORDINI E DOCUMENTI SPEDIZIONE )</option>
+    <option value="luca.tovo@clm.coop">LUCA TOVO(PIANIFICAZIONE TAGLIO LASER E PUNZONATURA)</option>
+    <option value="marco.vanzo@clm.coop">MARCO VANZO(UFFICIO ACQUISTI )</option>
+    <option value="matteo.dalcero@clm.coop">MATTEO DAL CERO(REPARTO SALDATURA)</option>
+    <option value="matteo.vanzo@clm.coop">MATTEO VANZO(STABILIMENTO MONTEFORTE )</option>
+    <option value="marta.magnaguagno@clm.coop">MARTA MAGNAGUAGNO(UFFICIO QUALITA')</option>
+    <option value="matteo.villardi@clm.coop">MATTEO VILLARDI(REPARTO PIEGATURA)</option>
+	<option value="matteo.vanzo@clm.coop">MAURO DAL CERO(REPARTO SALDATURA)</option>
+    <option value="michele.danese@clm.coop">MICHELE DANESE(UFFICIO PRODUZIONE)</option>
+    <option value="roberto.bongiovanni@clm.coop">ROBERTO BONGIOVANNI(REPARTO VERNICIATURA)</option>
+    <option value="severino.fattori@clm.coop">SEVERINO FATTORI(REPARTO ASSEMBLAGGIO)</option>
+    <option value="stefano.posenato@clm.coop">STEFANO POSENATO(UFFICIO TECNICO )</option>
+    <option value="loris.pontalto@clm.coop">LORIS PONTALTO(UFFICIO TECNICO )</option>
+    <option value="loris.tirapelle@clm.coop">LORIS TIRAPELLE(REPARTO LOGISTICA E SPEDIZIONI )</option>
+</select><br><br>
+
+<button onclick="entrata()">Conferma Entrata</button>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+    emailjs.init("PUBLIC_KEY"); // Inserisci qui la tua Public Key
+})();
+
+// Funzione per inviare email al referente
+function inviaEmail(nome, cognome, azienda, referenteNome, referenteMail) {
+    emailjs.send("SERVICE_ID", "TEMPLATE_ID", {
+        nome: nome,
+        cognome: cognome,
+        azienda: azienda,
+        referente: referenteNome,
+        to_email: referenteMail,
+        azione: "ENTRATA"
+    }).then(
+        () => console.log("Email inviata con successo"),
+        (err) => console.error("Errore invio email:", err)
+    );
+}
+
+// Funzione Entrata
+function entrata() {
+    let nomeVal = document.getElementById("nome").value.trim();
+    let cognomeVal = document.getElementById("cognome").value.trim();
+    let aziendaVal = document.getElementById("azienda").value.trim();
+
+    let referenteSelect = document.getElementById("referente");
+    let referenteMail = referenteSelect.value.trim();           // email referente
+    let referenteNome = referenteSelect.selectedOptions[0].text; // nome referente visualizzato
+
+    // Controllo campi obbligatori
+    if(!nomeVal || !cognomeVal || !aziendaVal || !referenteMail){
+        alert("Devi compilare tutti i campi prima di registrare l'entrata.");
+        return;
+    }
+
+    // EMAIL al referente
+    inviaEmail(nomeVal, cognomeVal, aziendaVal, referenteNome, referenteMail);
+
+    // Salvataggio su localStorage (facoltativo)
+    let registro = JSON.parse(localStorage.getItem("registro")) || [];
+    registro.push({
+        nome: nomeVal,
+        cognome: cognomeVal,
+        azienda: aziendaVal,
+        referenteNome: referenteNome,
+        referenteEmail: referenteMail,
+        entrata: new Date().toLocaleString(),
+        uscita: ""
+    });
+    localStorage.setItem("registro", JSON.stringify(registro));
+
+    // INVIO A GOOGLE SHEETS
+    const formData = new FormData();
+    formData.append("nome", nomeVal);
+    formData.append("cognome", cognomeVal);
+    formData.append("azienda", aziendaVal);
+    formData.append("referente", referenteNome);
+    formData.append("referente_email", referenteMail);
+    formData.append("azione", "ENTRATA");
+
+    fetch("https://script.google.com/macros/s/AKfycbzn9F55zAGsGEhmT-perOIDCvf0_7MsGPCF3YW4jAudPBCr2zBH0JfYqtAxMfKaYN6a0w/exec", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => {
+    if (!res.ok) throw new Error("Risposta non valida da Web App");
+    return res.text();
+	})
+	.then(txt => console.log("RISPOSTA:", txt))
+	.catch(err => console.log("Errore di connessione (non bloccante):", err));
+
+    // Messaggio di conferma
+    alert("Entrata registrata con successo!");
+
+    // Pulizia campi
+    document.getElementById("nome").value = "";
+    document.getElementById("cognome").value = "";
+    document.getElementById("azienda").value = "";
+    document.getElementById("referente").value = "";
+
+    // Ritorno alla pagina iniziale
+    setTimeout(() => {
+        window.location.href = "registro_entrate_uscite.html";
+    }, 2000);
+}
+</script>
+
+</body>
+</html>

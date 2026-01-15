@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Uscita</title>
+    <link rel="stylesheet" href="stile_entrate_uscite.css">
+</head>
+<body>
+
+<img src="logoCLM-vect.png" alt="CLM Cooperativa Lavoratori Metalmeccanici" class="logo">
+
+<h3>Uscita</h3>
+
+<input id="nome" placeholder="Nome"><br>
+<input id="cognome" placeholder="Cognome"><br>
+
+<button onclick="uscita()">Conferma Uscita</button>
+
+<script src="https://cdn.jsdelivr.net/npm/emailjs-com@3/dist/email.min.js"></script>
+<script>
+(function(){
+    emailjs.init("PUBLIC_KEY"); // Inserisci la tua Public Key
+})();
+
+function inviaEmail(nome, cognome, azione) {
+    emailjs.send("SERVICE_ID", "TEMPLATE_ID", {
+        nome: nome,
+        cognome: cognome,
+        azione: azione
+    });
+}
+
+function uscita() {
+    let nomeVal = document.getElementById("nome").value.trim();
+    let cognomeVal = document.getElementById("cognome").value.trim();
+
+    if (!nomeVal || !cognomeVal) {
+        alert("Devi inserire Nome e Cognome per registrare l'uscita.");
+        return;
+    }
+
+    // INVIO DATI A GOOGLE SHEETS
+    const formData = new FormData();
+    formData.append("nome", nomeVal);
+    formData.append("cognome", cognomeVal);
+    formData.append("azione", "USCITA");
+
+    fetch("https://script.google.com/macros/s/AKfycbzn9F55zAGsGEhmT-perOIDCvf0_7MsGPCF3YW4jAudPBCr2zBH0JfYqtAxMfKaYN6a0w/exec", {
+        method: "POST",
+        body: formData
+    })
+    .then(response => response.text())
+    .then(result => {
+        if (result === "USCITA_OK") {
+            inviaEmail(nomeVal, cognomeVal, "USCITA");
+
+            alert("Uscita registrata con successo!");
+
+            // Aggiornamento localStorage
+            let registro = JSON.parse(localStorage.getItem("registro")) || [];
+            for (let r of registro) {
+                if (r.nome === nomeVal && r.cognome === cognomeVal && r.uscita === "") {
+                    r.uscita = new Date().toLocaleString();
+                    break;
+                }
+            }
+            localStorage.setItem("registro", JSON.stringify(registro));
+
+            // Pulizia campi
+            document.getElementById("nome").value = "";
+            document.getElementById("cognome").value = "";
+
+            // Redirect dopo 1 secondo
+            setTimeout(() => {
+                window.location.href = "registro_entrate_uscite.html"; // o pagina iniziale
+            }, 1000);
+
+        } else if (result === "NOT_FOUND") {
+            alert("Non risulti entrato oppure hai già registrato l'uscita.");
+        } else {
+            alert("Errore durante la registrazione su Excel.");
+        }
+    })
+    .catch(() => {
+        alert("Errore di connessione con Excel.");
+    });
+}
+</script>
+
+</body>
+</html>
